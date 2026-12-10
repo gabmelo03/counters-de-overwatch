@@ -803,12 +803,24 @@
       var countEl = document.getElementById("count");
       var state = { q: "", f: "all", favOnly: false };
       var collapsedRoles = {};
-      var favorites = {};
+      var FAV_KEY = "counters-ow-favorites";
+      var favorites = (function () {
+        try {
+          var saved = JSON.parse(localStorage.getItem(FAV_KEY) || "[]");
+          var out = {};
+          if (Array.isArray(saved)) saved.forEach(function (n) { if (typeof n === "string") out[n] = true; });
+          return out;
+        } catch (e) { return {}; }
+      })();
+      function saveFavs() {
+        try { localStorage.setItem(FAV_KEY, JSON.stringify(Object.keys(favorites))); } catch (e) {}
+      }
       var HEART_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.7C6.4 17 3 13.6 3 9.9 3 7.2 5 5 7.6 5c1.7 0 3.4.9 4.4 2.4C13 5.9 14.7 5 16.4 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7.1-9 10.8z"/></svg>';
       function isFav(name) { return !!favorites[name]; }
       function favCount() { return Object.keys(favorites).length; }
       function toggleFav(name) {
         if (favorites[name]) delete favorites[name]; else favorites[name] = true;
+        saveFavs();
         syncFavUI();
         render();
         // se o detalhe estiver aberto, atualiza o botão dele também
