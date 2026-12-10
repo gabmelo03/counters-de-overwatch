@@ -118,7 +118,7 @@
       @media (prefers-color-scheme: dark) {
         :root[data-theme="auto"] body::before { filter: invert(1); }
       }
-      .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 16px 48px; position: relative; z-index: 1; }
+      .wrap { max-width: 1180px; margin: 0 auto; padding: calc(var(--tbh, 76px) + 20px) 16px 48px; position: relative; z-index: 1; }
 
       /* ---------- Intro ---------- */
       .intro { padding: 10px 2px 4px; }
@@ -138,13 +138,15 @@
       .intro .meta strong { color: var(--ink); }
 
       /* ---------- Toolbar ---------- */
+      /* Fixed, solid bar pinned to the top: on iPhone the old sticky +
+         translucent bar let the page scroll visibly behind it instead of
+         staying put. --tbh is measured in JS so .wrap clears the bar. */
       .toolbar {
-        position: sticky; top: 0; z-index: 30;
-        margin: 18px -16px 0; padding: 12px 16px;
-        background: color-mix(in srgb, var(--bg) 88%, transparent);
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
+        position: fixed; top: 0; left: 0; right: 0; z-index: 30;
+        padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px;
+        background: var(--bg);
         border-bottom: 1px solid var(--line);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, .08);
       }
       .toolbar-in { max-width: 1180px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
       .search {
@@ -485,14 +487,14 @@
 
       /* ---------- Mobile adaptation ---------- */
       @media (max-width: 640px) {
-        .wrap { padding: 14px 12px 40px; }
+        .wrap { padding: calc(var(--tbh, 158px) + 14px) 12px 40px; }
         .intro { padding-top: 4px; }
         .intro p { font-size: .95rem; line-height: 1.45; }
         .intro .meta { margin-top: 8px; }
 
-        /* Compact sticky toolbar: search + fav + theme on row 1,
+        /* Compact fixed toolbar: search + fav + theme on row 1,
            the four role filters on a single row, count slim on the right. */
-        .toolbar { margin: 14px -12px 0; padding: 10px 12px; }
+        .toolbar { padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px; }
         .toolbar-in { gap: 8px; }
         .search { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 10px; }
         .filters { flex: 1 1 100%; flex-wrap: nowrap; gap: 6px; }
@@ -801,6 +803,17 @@
       var listsEl = document.getElementById("lists");
       var emptyEl = document.getElementById("empty");
       var countEl = document.getElementById("count");
+      // The toolbar is position:fixed, so measure its height and expose it
+      // as --tbh: .wrap pads its top by that amount and nothing hides
+      // behind the bar. Re-measure when it wraps to a different height.
+      var toolbarEl = document.querySelector(".toolbar");
+      function fitToolbar() {
+        if (toolbarEl) document.documentElement.style.setProperty("--tbh", toolbarEl.offsetHeight + "px");
+      }
+      fitToolbar();
+      window.addEventListener("resize", fitToolbar);
+      if (window.ResizeObserver && toolbarEl) new ResizeObserver(fitToolbar).observe(toolbarEl);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitToolbar);
       var state = { q: "", f: "all", favOnly: false };
       var collapsedRoles = {};
       var FAV_KEY = "counters-ow-favorites";
